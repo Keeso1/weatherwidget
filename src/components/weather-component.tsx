@@ -10,6 +10,7 @@ export default function WeatherComponent() {
   const [location, setLocation] = useState("");
   const [weather, setWeather] = useState<Weather | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [disabled, setDisabled] = useState(true);
   const dayNames = [
     "Sunday",
     "Monday",
@@ -36,7 +37,7 @@ export default function WeatherComponent() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-
+    setDisabled(false);
     const response = await fetch(
       `https://weather.lexlink.se/forecast/location/${location}`,
     );
@@ -98,10 +99,9 @@ export default function WeatherComponent() {
     return `${hour} ${ampm}`;
   }
 
-  console.log(`/icons/icon${weather?.timeseries[0].symbol.toString()}.svg`);
   return (
     <div>
-      <div className="flex flex-row justify-between">
+      <div className={`flex flex-row justify-between ${disabled && "hidden"} `}>
         <div className="flex flex-row gap-2">
           <Image
             width={50}
@@ -144,7 +144,7 @@ export default function WeatherComponent() {
       </form>
       {error && <p>{error}</p>}
 
-      <div className="flex p-2 border-2 shadow-black">
+      <div className={`flex p-2 border-2 shadow-black ${disabled && "hidden"}`}>
         {consolidatedData &&
           Object.entries(consolidatedData[today]).map(
             ([time, tempAndSymbols]) => {
@@ -169,7 +169,7 @@ export default function WeatherComponent() {
           )}
       </div>
 
-      <div className="flex p-2 border-2 shadow-black">
+      <div className={`flex p-2 border-2 shadow-black ${disabled && "hidden"}`}>
         {consolidatedData &&
           Object.entries(consolidatedData).map(([date, timeTempMap], index) => {
             if (date !== today) {
