@@ -10,6 +10,29 @@ export default function WeatherComponent() {
   const [location, setLocation] = useState("");
   const [weather, setWeather] = useState<Weather | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const dayNames = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+  ];
+  const monthNames = [
+    "January",
+    "Febuary",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -31,19 +54,19 @@ export default function WeatherComponent() {
 
   function consolidatedDatesAndTemps(
     weatherTimeSeries: Series[] | undefined,
-  ): Record<string, Record<string, number>> | undefined {
+  ): Record<string, Record<string, number[]>> | undefined {
     if (!weatherTimeSeries) {
       return undefined;
     }
     return weatherTimeSeries.reduce(
-      (acc: Record<string, Record<string, number>>, seriesItem: Series) => {
+      (acc: Record<string, Record<string, number[]>>, seriesItem: Series) => {
         const [date, timeWithSeconds] = seriesItem.validTime.split("T");
         const time = timeWithSeconds.substring(0, 5); // Get "HH:MM"
 
         if (!acc[date]) {
           acc[date] = {};
         }
-        acc[date][time] = seriesItem.temp;
+        acc[date][time] = [seriesItem.temp, seriesItem.symbol];
         return acc;
       },
       {},
@@ -71,7 +94,7 @@ export default function WeatherComponent() {
     let hour = parseInt(hourStr, 10);
     const ampm = hour >= 12 ? "PM" : "AM";
     hour = hour % 12;
-    hour = hour === 0 ? 12 : hour; // "00:MM" should be "12 AM", "12:MM" should be "12 PM"
+    hour = hour === 0 ? 12 : hour;
     return `${hour} ${ampm}`;
   }
 
@@ -92,15 +115,19 @@ export default function WeatherComponent() {
             <h1 className="text-2xl">{weather?.timeseries?.[0]?.temp} °C</h1>
           </div>
         </div>
-
         <div className="flex flex-col">
           <h2>{weather?.timeseries[0].summary}</h2>
           {consolidatedData && consolidatedData[today] && (
             <div>
               <p>
-                H:
-                {Math.max(...Object.values(consolidatedData[today]))}°C L:
-                {Math.min(...Object.values(consolidatedData[today]))}°C
+                {Math.max(
+                  ...Object.values(consolidatedData[today]).map((v) => v[0]),
+                )}
+                °C L:
+                {Math.min(
+                  ...Object.values(consolidatedData[today]).map((v) => v[0]),
+                )}
+                °C
               </p>
             </div>
           )}
@@ -119,38 +146,46 @@ export default function WeatherComponent() {
 
       <div className="flex p-2 border-2 shadow-black">
         {consolidatedData &&
-          Object.entries(consolidatedData).map(([date, timeTempMap]) => {
-            if (date === today) {
+          Object.entries(consolidatedData[today]).map(
+            ([time, tempAndSymbols]) => {
               return (
                 <div
-                  key={date}
-                  className="flex flex-row p-4 border-2 shadow-black gap-2"
+                  key={time}
+                  className="flex flex-row p-4 border-2 shadow-black justify-between"
                 >
-                  {Object.entries(timeTempMap).map(([time, temp]) => (
-                    <div key={time}>
-                      <p>{formatTimeToAmPm(time)}</p>
-                      <p>{temp} °C</p>
-                    </div>
-                  ))}
+                  <div>
+                    <p>{formatTimeToAmPm(time)}</p>
+                    <Image
+                      height={50}
+                      width={50}
+                      src={`/icons/icon${tempAndSymbols[1].toString()}.svg`}
+                      alt="weatherIcon"
+                    />
+                    <p>{tempAndSymbols[0]} °C</p>
+                  </div>
                 </div>
               );
-            }
-          })}
+            },
+          )}
       </div>
 
       <div className="flex p-2 border-2 shadow-black">
         {consolidatedData &&
-          Object.entries(consolidatedData).map(([date, timeTempMap]) => {
+          Object.entries(consolidatedData).map(([date, timeTempMap], index) => {
             if (date !== today) {
               const temps = Object.values(timeTempMap);
-              const maxTemp = Math.max(...temps);
-              const minTemp = Math.min(...temps);
+              const maxTemp = Math.max(...temps.map((value) => value[0]));
+              const minTemp = Math.min(...temps.map((value) => value[0]));
               return (
                 <div
                   key={date}
                   className="flex flex-col p-4 border-2 shadow-black gap-2"
                 >
-                  <h3 className="font-bold">{date}</h3>
+                  <h3 className="font-bold">
+                    {index > 7
+                      ? `${new Date(date).getDate().toString()} ${monthNames[new Date(date).getMonth()]}`
+                      : dayNames[new Date(date).getDay()]}
+                  </h3>
                   <p>High: {maxTemp} °C</p>
                   <p>Low: {minTemp} °C</p>
                 </div>
