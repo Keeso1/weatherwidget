@@ -5,6 +5,14 @@ import { Weather, Series } from "@/lib/types";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import Image from "next/image";
+import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "./ui/carousel";
 
 export default function WeatherComponent() {
   const [location, setLocation] = useState("");
@@ -19,20 +27,6 @@ export default function WeatherComponent() {
     "Thursday",
     "Friday",
     "Saturday",
-  ];
-  const monthNames = [
-    "January",
-    "Febuary",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
   ];
 
   async function handleSubmit(e: React.FormEvent) {
@@ -77,19 +71,6 @@ export default function WeatherComponent() {
   const consolidatedData = consolidatedDatesAndTemps(weather?.timeseries);
   const today = new Date().toISOString().split("T")[0];
 
-  // This function is for debugging and logs the timeseries data.
-  function logTimeseries() {
-    if (weather) {
-      console.log(
-        "Weather Timeseries:",
-        JSON.stringify(weather.timeseries, null, 2),
-      );
-    }
-  }
-
-  // Call the function to log the data when weather is available.
-  logTimeseries();
-
   function formatTimeToAmPm(time24: string): string {
     const [hourStr] = time24.split(":");
     let hour = parseInt(hourStr, 10);
@@ -100,99 +81,125 @@ export default function WeatherComponent() {
   }
 
   return (
-    <div>
-      <div className={`flex flex-row justify-between ${disabled && "hidden"} `}>
-        <div className="flex flex-row gap-2">
-          <Image
-            width={50}
-            height={50}
-            src={`/icons/icon${weather?.timeseries[0].symbol.toString()}.svg`}
-            alt="weatherIcon"
-          />
-
-          <div className="flex flex-col">
-            <h2>{weather?.location.name}</h2>
-            <h1 className="text-2xl">{weather?.timeseries?.[0]?.temp} °C</h1>
-          </div>
-        </div>
-        <div className="flex flex-col">
-          <h2>{weather?.timeseries[0].summary}</h2>
-          {consolidatedData && consolidatedData[today] && (
-            <div>
-              <p>
-                {Math.max(
-                  ...Object.values(consolidatedData[today]).map((v) => v[0]),
-                )}
-                °C L:
-                {Math.min(
-                  ...Object.values(consolidatedData[today]).map((v) => v[0]),
-                )}
-                °C
-              </p>
+    <div className="p-4">
+      <Card className="w-full max-w-4xl mx-auto">
+        <CardHeader>
+          <CardTitle>Weather Forecast</CardTitle>
+          <form onSubmit={handleSubmit} className="flex gap-2 pt-4">
+            <Input
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="Enter a location"
+            />
+            <Button type="submit">Get Weather</Button>
+          </form>
+          {error && <p className="text-red-500 text-sm pt-2">{error}</p>}
+        </CardHeader>
+        <CardContent className={disabled ? "hidden" : ""}>
+          <div className="flex flex-col md:flex-row justify-between items-center pb-4">
+            <div className="flex items-center gap-4">
+              <Image
+                width={80}
+                height={80}
+                src={`/icons/icon${weather?.timeseries[0].symbol.toString()}.svg`}
+                alt="weatherIcon"
+              />
+              <div className="flex flex-col">
+                <h2 className="text-xl font-semibold">
+                  {weather?.location.name}
+                </h2>
+                <h1 className="text-5xl font-bold">
+                  {weather?.timeseries?.[0]?.temp}°C
+                </h1>
+              </div>
             </div>
-          )}
-        </div>
-      </div>
-
-      <form onSubmit={handleSubmit}>
-        <Input
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-          placeholder="Enter a location"
-        />
-        <Button type="submit">Change location</Button>
-      </form>
-      {error && <p>{error}</p>}
-
-      <div className={`flex p-2 border-2 shadow-black ${disabled && "hidden"}`}>
-        {consolidatedData &&
-          Object.entries(consolidatedData[today]).map(
-            ([time, tempAndSymbols]) => {
-              return (
-                <div
-                  key={time}
-                  className="flex flex-row p-4 border-2 shadow-black justify-between"
-                >
-                  <div>
-                    <p>{formatTimeToAmPm(time)}</p>
-                    <Image
-                      height={50}
-                      width={50}
-                      src={`/icons/icon${tempAndSymbols[1].toString()}.svg`}
-                      alt="weatherIcon"
-                    />
-                    <p>{tempAndSymbols[0]} °C</p>
-                  </div>
+            <div className="flex flex-col items-end">
+              <h2 className="font-semibold">
+                {weather?.timeseries[0].summary}
+              </h2>
+              {consolidatedData && consolidatedData[today] && (
+                <div>
+                  <p className="text-sm">
+                    H:{" "}
+                    {Math.max(
+                      ...Object.values(consolidatedData[today]).map(
+                        (v) => v[0],
+                      ),
+                    )}
+                    °C L:{" "}
+                    {Math.min(
+                      ...Object.values(consolidatedData[today]).map(
+                        (v) => v[0],
+                      ),
+                    )}
+                    °C
+                  </p>
                 </div>
-              );
-            },
-          )}
-      </div>
+              )}
+            </div>
+          </div>
 
-      <div className={`flex p-2 border-2 shadow-black ${disabled && "hidden"}`}>
-        {consolidatedData &&
-          Object.entries(consolidatedData).map(([date, timeTempMap], index) => {
-            if (date !== today) {
-              const temps = Object.values(timeTempMap);
-              const maxTemp = Math.max(...temps.map((value) => value[0]));
-              const minTemp = Math.min(...temps.map((value) => value[0]));
-              return (
-                <div
-                  key={date}
-                  className="flex flex-col p-4 border-2 shadow-black gap-2"
-                >
-                  <h3 className="font-bold">
-                    {index > 7
-                      ? `${new Date(date).getDate().toString()} ${monthNames[new Date(date).getMonth()]}`
-                      : dayNames[new Date(date).getDay()]}
-                  </h3>
-                  <p>High: {maxTemp} °C</p>
-                  <p>Low: {minTemp} °C</p>
-                </div>
-              );
-            }
-          })}
-      </div>
+          <div className="pt-4">
+            <h3 className="font-bold pb-2">Today&apos;s Forecast</h3>
+            <Carousel>
+              <CarouselContent>
+                {consolidatedData &&
+                  consolidatedData[today] &&
+                  Object.entries(consolidatedData[today]).map(
+                    ([time, tempAndSymbols]) => (
+                      <CarouselItem
+                        key={time}
+                        className="basis-1/4 md:basis-1/6 lg:basis-1/8"
+                      >
+                        <div className="flex flex-col items-center p-2 rounded-lg">
+                          <p className="font-semibold">
+                            {formatTimeToAmPm(time)}
+                          </p>
+                          <Image
+                            height={50}
+                            width={50}
+                            src={`/icons/icon${tempAndSymbols[1].toString()}.svg`}
+                            alt="weatherIcon"
+                          />
+                          <p className="font-semibold">{tempAndSymbols[0]}°C</p>
+                        </div>
+                      </CarouselItem>
+                    ),
+                  )}
+              </CarouselContent>
+              <CarouselPrevious />
+              <CarouselNext />
+            </Carousel>
+          </div>
+
+          <div className="pt-6">
+            <h3 className="font-bold pb-2">5-Day Forecast</h3>
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              {consolidatedData &&
+                Object.entries(consolidatedData)
+                  .slice(1, 6)
+                  .map(([date, timeTempMap]) => {
+                    const temps = Object.values(timeTempMap);
+                    const maxTemp = Math.max(...temps.map((value) => value[0]));
+                    const minTemp = Math.min(...temps.map((value) => value[0]));
+                    return (
+                      <div
+                        key={date}
+                        className="flex flex-col items-center p-4 rounded-lg "
+                      >
+                        <h3 className="font-bold">
+                          {dayNames[new Date(date).getDay()]}
+                        </h3>
+
+                        <p className="text-sm">H: {maxTemp}°C</p>
+                        <p className="text-sm">L: {minTemp}°C</p>
+                      </div>
+                    );
+                  })}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
